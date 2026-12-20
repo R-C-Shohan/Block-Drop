@@ -1,0 +1,1 @@
+An interactive Bloctrop game built using AI tools including DeepSeek and Claude. It features smooth mechanics and responsive controls, making for an engaging web-based gaming experience powered by modern web technologies.
