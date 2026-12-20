@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Block Drop</title>
+<meta name="description" content="Block Drop is a polished falling-block puzzle game. Move and rotate pieces, hold and preview upcoming pieces, clear lines with combos, and survive rising garbage rows across multiple modes and daily challenges.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Crect x='8' y='8' width='7' height='7' fill='%2306b6d4'/%3E%3Crect x='17' y='8' width='7' height='7' fill='%23fff'/%3E%3Crect x='8' y='17' width='16' height='7' fill='%23f97316'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand"><span class="logo"></span>Block Drop</div>
+    <div class="hb">
+      <button class="ib" id="snd" aria-label="Toggle sound">🔊</button>
+      <button class="ib" id="pz" aria-label="Pause">⏸</button>
+    </div>
+  </header>
+
+  <section class="stats">
+    <div class="box"><small>Score</small><b id="sc">0</b></div>
+    <div class="box"><small>Level</small><b id="lv">1</b></div>
+    <div class="box"><small>Lines</small><b id="ln">0</b></div>
+    <div class="box"><small>Best</small><b id="bs">0</b></div>
+  </section>
+
+  <section class="hud">
+    <div class="box"><small>Mode</small><b id="mode-lbl">Marathon</b></div>
+    <div class="box"><small>Target / Time</small><b id="mode-target">–</b></div>
+    <div class="box"><small>Achievements</small><b id="ach-count">0/6</b></div>
+  </section>
+
+  <main class="play">
+    <aside class="col">
+      <div class="box"><small>Hold</small><canvas id="hold" width="80" height="64"></canvas></div>
+      <div class="box" id="riseb"><small>Rise in</small><b id="rise">–</b></div>
+    </aside>
+    <div class="wrap" id="wrap">
+      <canvas id="board" width="300" height="600"></canvas>
+      <div id="toast"></div>
+    </div>
+    <aside class="col">
+      <div class="box"><small>Next</small><canvas id="next" width="80" height="190"></canvas></div>
+    </aside>
+  </main>
+
+  <div class="pad" id="pad">
+    <button data-a="left" tabindex="-1" aria-label="Left">◀</button>
+    <button data-a="down" tabindex="-1" aria-label="Soft drop">▼</button>
+    <button data-a="right" tabindex="-1" aria-label="Right">▶</button>
+    <button data-a="ccw" tabindex="-1" aria-label="Rotate left">⟲</button>
+    <button data-a="cw" tabindex="-1" aria-label="Rotate right">⟳</button>
+    <button data-a="hard" tabindex="-1" aria-label="Hard drop">⤓</button>
+    <button data-a="hold" tabindex="-1" aria-label="Hold"><small>HOLD</small></button>
+  </div>
+</div>
+
+<div id="ov">
+  <!-- MAIN MENU / OVERLAYS -->
+  <div class="card vw on" id="v-main">
+    <h2 id="t">Block Drop</h2>
+    <p id="m"></p>
+
+    <div id="diffw">
+      <div class="seg" id="seg-mode">
+        <button data-mode="marathon">Marathon</button>
+        <button data-mode="zen">Zen</button>
+        <button data-mode="sprint">Sprint</button>
+        <button data-mode="daily">Daily</button>
+      </div>
+      <div class="seg" id="seg" style="margin-top:6px">
+        <button data-d="easy">Easy</button>
+        <button data-d="normal">Normal</button>
+        <button data-d="hard">Hard</button>
+      </div>
+      <div id="dd"></div>
+    </div>
+
+    <div class="acts">
+      <button class="pri" id="go">Play</button>
+      <button class="sec" id="rs" hidden>Restart</button>
+      <button class="sec" id="b-home" hidden>🏠 Home</button>
+      <div class="g2">
+        <button class="sec" id="b-stats">📊 Stats</button>
+        <button class="sec" id="b-ach">🏆 Achievements</button>
+        <button class="sec" id="b-set">⚙️ Settings</button>
+        <button class="sec" id="b-help">❔ How to play</button>
+      </div>
+    </div>
+
+    <div class="keys" id="keys" hidden>
+      <div class="kb" style="display:contents">
+        <span><kbd>←</kbd> <kbd>→</kbd></span><span>Move left / right (hold to slide)</span>
+        <span><kbd>↑</kbd> <kbd>X</kbd> / <kbd>Z</kbd></span><span>Rotate right / left</span>
+        <span><kbd>↓</kbd></span><span>Soft drop</span>
+        <span><kbd>Space</kbd></span><span>Hard drop</span>
+        <span><kbd>C</kbd> <kbd>Shift</kbd></span><span>Hold piece</span>
+        <span><kbd>P</kbd> <kbd>Esc</kbd></span><span>Pause / Resume</span>
+      </div>
+      <div class="tc">
+        <span>Tap board</span><span>Rotate piece</span>
+        <span>Drag left / right</span><span>Move sideways</span>
+        <span>Flick down</span><span>Hard drop</span>
+        <span>Bottom buttons</span><span>Move, drop, rotate, hold</span>
+      </div>
+      <div style="grid-column:1/-1;margin-top:10px;border-top:1px solid var(--line);padding-top:10px;text-align:left">
+        <b style="color:var(--fg)">Game Modes</b>
+        <p style="margin:4px 0"><b>Marathon:</b> Endless classic survival. Rising garbage rows and speed scale with the selected difficulty (Easy / Normal / Hard).</p>
+        <p style="margin:4px 0"><b>Zen:</b> Relaxed practice mode with slow speed and no rising garbage rows. Difficulty is locked to Easy.</p>
+        <p style="margin:4px 0"><b>Sprint:</b> 40-line time attack! Clear 40 lines as fast as you can. Your fastest time is saved. Difficulty is locked to Normal.</p>
+        <p style="margin:4px 0"><b>Daily:</b> Everyone gets the same piece order each UTC day. 2:00 timer, <b>no rising garbage rows</b>. Your best score for today is saved.</p>
+        <b style="color:var(--fg)">Difficulty (Marathon)</b>
+        <p style="margin:4px 0"><b>Easy:</b> Slow drop speed, no rising rows.</p>
+        <p style="margin:4px 0"><b>Normal:</b> Faster speed. A garbage row rises after 16 pieces without a line clear.</p>
+        <p style="margin:4px 0"><b>Hard:</b> Fast speed, 4 starting garbage rows, and a new row every 9 pieces without a clear.</p>
+        <b style="color:var(--fg)">Scoring</b>
+        <p style="margin:4px 0">Clear 1–4 lines at once. 4 lines = Quad (800 × level). Back-to-back Quad gives 1.5× bonus. Combos add 50 × combo × level. Soft drop = +1, Hard drop = +2 per cell.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- STATS -->
+  <div class="card vw" id="v-stats">
+    <h2>Statistics</h2>
+    <div class="stat-grid" id="stat-grid"></div>
+    <button class="sec" data-back style="width:100%;margin-top:14px">← Back</button>
+  </div>
+
+  <!-- ACHIEVEMENTS -->
+  <div class="card vw" id="v-ach">
+    <h2>Achievements</h2>
+    <ul class="lb" id="ach-list"></ul>
+    <button class="sec" data-back style="width:100%">← Back</button>
+  </div>
+
+  <!-- SETTINGS -->
+  <div class="card vw" id="v-set">
+    <h2>Settings</h2>
+    <div class="row2">Sound<button class="sw" id="s-snd"></button></div>
+    <div class="row2">Music<button class="sw" id="s-mus"></button></div>
+    <div class="row2">Ghost piece<button class="sw" id="s-gh"></button></div>
+    <div class="row2">Vibration (mobile)<button class="sw" id="s-vib"></button></div>
+    <div class="row2" style="margin-bottom:14px">Left-handed pad<button class="sw" id="s-lh"></button></div>
+    <button class="sec" data-back style="width:100%">← Back</button>
+  </div>
+</div>
+
+<script src="game.js"></script>
+<script src="sdk-ui.js"></script>
+</body>
+</html>
